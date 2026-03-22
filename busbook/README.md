@@ -54,11 +54,6 @@ This creates:
 - Full seat layouts per schedule
 - Two demo users
 
-**Demo Credentials:**
-| Role | Username | Password |
-|---|---|---|
-| Admin | `admin` | `admin123` |
-| User | `testuser` | `test1234` |
 
 ### 5. Start Server
 ```bash
