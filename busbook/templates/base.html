@@ -1,0 +1,111 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}BusBook — Travel Smarter{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="{% url 'home' %}" class="nav-logo">
+      <span class="logo-icon"><i class="fas fa-bus"></i></span>
+      <span class="logo-text">Bus<span class="accent">Book</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="{% url 'home' %}"><i class="fas fa-home"></i> Home</a>
+      <a href="{% url 'search_buses' %}"><i class="fas fa-search"></i> Search</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'my_bookings' %}"><i class="fas fa-ticket-alt"></i> My Bookings</a>
+        {% if user.is_staff %}
+          <a href="{% url 'admin_dashboard' %}" class="btn-nav-admin"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+        {% endif %}
+        <div class="nav-user-dropdown">
+          <button class="btn-nav-user">
+            <i class="fas fa-user-circle"></i>
+            {{ user.first_name|default:user.username }}
+            <i class="fas fa-chevron-down fa-xs"></i>
+          </button>
+          <div class="dropdown-menu">
+            <a href="{% url 'my_bookings' %}"><i class="fas fa-history"></i> Booking History</a>
+            <a href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+          </div>
+        </div>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn-nav-login"><i class="fas fa-sign-in-alt"></i> Login</a>
+        <a href="{% url 'register' %}" class="btn-nav-register">Register Free</a>
+      {% endif %}
+    </div>
+    <button class="nav-hamburger" id="hamburger"><i class="fas fa-bars"></i></button>
+  </div>
+</nav>
+
+{% if messages %}
+<div class="messages-container">
+  {% for msg in messages %}
+  <div class="alert alert-{{ msg.tags }}">
+    <i class="fas {% if 'success' in msg.tags %}fa-check-circle{% elif 'error' in msg.tags %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+    {{ msg }}
+    <button class="alert-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<main class="main-content">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- <footer class="footer">
+  <div class="footer-container">
+    <div class="footer-brand">
+      <div class="footer-logo">Bus<span class="accent">Book</span></div>
+      <p>India's most trusted online bus booking platform. 500+ routes, real-time seat updates, instant confirmation.</p>
+      <div class="social-links">
+        <a href="#" title="Twitter"><i class="fab fa-twitter"></i></a>
+        <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="#" title="Instagram"><i class="fab fa-instagram"></i></a>
+      </div>
+    </div>
+    <div class="footer-links">
+      <h4>Quick Links</h4>
+      <a href="{% url 'home' %}">Home</a>
+      <a href="{% url 'search_buses' %}">Search Buses</a>
+      {% if user.is_authenticated %}
+      <a href="{% url 'my_bookings' %}">My Bookings</a>
+      {% else %}
+      <a href="{% url 'register' %}">Register</a>
+      <a href="{% url 'login' %}">Login</a>
+      {% endif %}
+    </div>
+    <div class="footer-links">
+      <h4>Support</h4>
+      <a href="#">Help Center</a>
+      <a href="#">Cancellation Policy</a>
+      <a href="#">Terms &amp; Conditions</a>
+      <a href="#">Privacy Policy</a>
+    </div>
+    <div class="footer-links">
+      <h4>Contact Us</h4>
+      <p><i class="fas fa-phone-alt"></i> 1800-BUS-BOOK</p>
+      <p><i class="fas fa-envelope"></i> support@busbook.in</p>
+      <p><i class="fas fa-clock"></i> 24 / 7 Support</p>
+      <p><i class="fas fa-map-marker-alt"></i> Pune, Maharashtra</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; 2025 BusBook Pvt. Ltd. All rights reserved. &nbsp;|&nbsp; Built with Django + SQLite &nbsp;|&nbsp; Real-time seat updates via polling</p>
+  </div>
+</footer> -->
+
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

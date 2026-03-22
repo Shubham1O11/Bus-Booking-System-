@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Confirm Booking — BusBook{% endblock %}
+
+{% block content %}
+<div class="confirm-page">
+  <div class="confirm-card">
+
+    <div class="confirm-header">
+      <h1><i class="fas fa-clipboard-check"></i> Confirm Your Booking</h1>
+      <p>Review trip details and enter passenger info to confirm</p>
+    </div>
+
+    <div class="confirm-body">
+
+      <!-- Trip Summary -->
+      <div class="trip-summary-box">
+        <div class="trip-cities">
+          <span>{{ schedule.route.source.name }}</span>
+          <span class="trip-arrow"><i class="fas fa-arrow-right"></i></span>
+          <span>{{ schedule.route.destination.name }}</span>
+        </div>
+        <div class="trip-details-grid">
+          <div class="trip-detail">
+            <div class="trip-detail-label">Bus</div>
+            <div class="trip-detail-value">{{ schedule.bus.name }}</div>
+          </div>
+          <div class="trip-detail">
+            <div class="trip-detail-label">Type</div>
+            <div class="trip-detail-value">{{ schedule.bus.get_bus_type_display }}</div>
+          </div>
+          <div class="trip-detail">
+            <div class="trip-detail-label">Departure</div>
+            <div class="trip-detail-value">{{ schedule.departure_time|date:"d M Y, H:i" }}</div>
+          </div>
+          <div class="trip-detail">
+            <div class="trip-detail-label">Arrival</div>
+            <div class="trip-detail-value">{{ schedule.arrival_time|date:"d M Y, H:i" }}</div>
+          </div>
+          <div class="trip-detail">
+            <div class="trip-detail-label">Duration</div>
+            <div class="trip-detail-value">{{ schedule.duration_display }}</div>
+          </div>
+          <div class="trip-detail">
+            <div class="trip-detail-label">Distance</div>
+            <div class="trip-detail-value">{{ schedule.route.distance_km }} km</div>
+          </div>
+          <div class="trip-detail">
+            <div class="trip-detail-label">Selected Seats</div>
+            <div class="trip-detail-value">
+              <div class="seats-chips">
+                {% for seat in seats %}
+                <span class="seat-chip">{{ seat.seat_number }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          <div class="trip-detail">
+            <div class="trip-detail-label">Operator</div>
+            <div class="trip-detail-value">{{ schedule.bus.operator_name }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Passenger Form -->
+      <form method="POST" action="{% url 'confirm_booking' schedule.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="seat_ids" value="{{ seat_ids_str }}">
+
+        <div class="passenger-form">
+          <h3><i class="fas fa-user" style="color:var(--primary);margin-right:8px;"></i> Passenger Details</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Full Name *</label>
+              <input type="text" name="passenger_name" placeholder="Enter full name"
+                     value="{{ user.get_full_name }}" required>
+            </div>
+            <div class="form-group">
+              <label>Phone Number *</label>
+              <input type="tel" name="passenger_phone" placeholder="+91 98765 43210" required>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label>Email Address *</label>
+              <input type="email" name="passenger_email" placeholder="email@example.com"
+                     value="{{ user.email }}" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="confirm-footer">
+          <div class="total-display">
+            <div class="total-label">Total Amount</div>
+            <div class="total-amount">₹{{ total_fare|floatformat:0 }}</div>
+            <div style="font-size:0.78rem;color:var(--text-muted);">{{ seats|length }} seat{{ seats|length|pluralize }} × ₹{{ schedule.fare|floatformat:0 }}</div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;">
+            <a href="{% url 'select_seats' schedule.id %}" class="btn-sm btn-outline">
+              <i class="fas fa-arrow-left"></i> Change Seats
+            </a>
+            <button type="submit" class="btn-book" style="padding:14px 32px;font-size:1rem;">
+              <i class="fas fa-check-circle"></i> Confirm Booking
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

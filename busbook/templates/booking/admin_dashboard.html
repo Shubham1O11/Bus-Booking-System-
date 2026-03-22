@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — BusBook{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="{% url 'admin_dashboard' %}" class="sidebar-link active">
+      <i class="fas fa-tachometer-alt"></i> Dashboard
+    </a>
+    <a href="{% url 'admin_bookings' %}" class="sidebar-link">
+      <i class="fas fa-ticket-alt"></i> All Bookings
+    </a>
+    <a href="{% url 'admin_schedules' %}" class="sidebar-link">
+      <i class="fas fa-calendar-alt"></i> Schedules
+    </a>
+    <div class="sidebar-label">System</div>
+    <a href="/admin/" class="sidebar-link">
+      <i class="fas fa-cogs"></i> Django Admin
+    </a>
+    <a href="{% url 'home' %}" class="sidebar-link">
+      <i class="fas fa-home"></i> View Site
+    </a>
+    <a href="{% url 'logout' %}" class="sidebar-link">
+      <i class="fas fa-sign-out-alt"></i> Logout
+    </a>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="admin-main">
+    <h1>Dashboard</h1>
+    <p class="subtitle">Welcome back, {{ user.first_name|default:user.username }}! Here's what's happening today.</p>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon si-orange"><i class="fas fa-ticket-alt"></i></div>
+        <div class="stat-value">{{ stats.total_bookings }}</div>
+        <div class="stat-label">Total Bookings</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-green"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-value">{{ stats.confirmed }}</div>
+        <div class="stat-label">Confirmed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-red"><i class="fas fa-times-circle"></i></div>
+        <div class="stat-value">{{ stats.cancelled }}</div>
+        <div class="stat-label">Cancelled</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-yellow"><i class="fas fa-rupee-sign"></i></div>
+        <div class="stat-value">₹{{ stats.revenue|floatformat:0 }}</div>
+        <div class="stat-label">Total Revenue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-blue"><i class="fas fa-calendar-day"></i></div>
+        <div class="stat-value">{{ stats.today_bookings }}</div>
+        <div class="stat-label">Today's Bookings</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-purple"><i class="fas fa-users"></i></div>
+        <div class="stat-value">{{ stats.total_users }}</div>
+        <div class="stat-label">Registered Users</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-green"><i class="fas fa-bus"></i></div>
+        <div class="stat-value">{{ stats.active_buses }}</div>
+        <div class="stat-label">Active Buses</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-blue"><i class="fas fa-calendar-alt"></i></div>
+        <div class="stat-value">{{ stats.total_schedules }}</div>
+        <div class="stat-label">Total Schedules</div>
+      </div>
+    </div>
+
+    <!-- Recent Bookings -->
+    <div class="admin-section">
+      <div class="admin-section-header">
+        <h2><i class="fas fa-clock" style="color:var(--primary);margin-right:8px;"></i> Recent Bookings</h2>
+        <a href="{% url 'admin_bookings' %}" class="btn-sm btn-outline">View All</a>
+      </div>
+      <div class="table-card">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ref</th>
+              <th>Passenger</th>
+              <th>Route</th>
+              <th>Bus</th>
+              <th>Departure</th>
+              <th>Fare</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bk in recent_bookings %}
+            <tr>
+              <td><a href="{% url 'booking_detail' bk.booking_id %}" style="color:var(--primary);font-family:monospace;font-weight:700;">{{ bk.booking_ref }}</a></td>
+              <td>
+                <div style="font-weight:600;">{{ bk.passenger_name }}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">{{ bk.user.username }}</div>
+              </td>
+              <td>{{ bk.schedule.route.source.name }} → {{ bk.schedule.route.destination.name }}</td>
+              <td>{{ bk.schedule.bus.name }}</td>
+              <td>{{ bk.schedule.departure_time|date:"d M Y, H:i" }}</td>
+              <td style="font-weight:600;color:var(--primary);">₹{{ bk.total_fare|floatformat:0 }}</td>
+              <td>
+                <span class="chip chip-{{ bk.status }}">
+                  <i class="fas fa-{% if bk.status == 'confirmed' %}check{% else %}times{% endif %}"></i>
+                  {{ bk.status|capfirst }}
+                </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">No bookings yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Popular Routes -->
+    {% if popular_routes %}
+    <div class="admin-section">
+      <div class="admin-section-header">
+        <h2><i class="fas fa-fire" style="color:var(--primary);margin-right:8px;"></i> Popular Routes</h2>
+      </div>
+      <div class="table-card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Route</th><th>Total Bookings</th></tr>
+          </thead>
+          <tbody>
+            {% for route in popular_routes %}
+            <tr>
+              <td>{{ route.source.name }} → {{ route.destination.name }}</td>
+              <td><strong>{{ route.booking_count }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
