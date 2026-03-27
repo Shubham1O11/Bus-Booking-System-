@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Login — BusBook{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-text">Bus<span class="accent">Book</span></div>
+    </div>
+    <h2>Welcome back</h2>
+    <p class="subtitle">Sign in to access your bookings and book new trips</p>
+
+    <form method="POST" class="auth-form">
+      {% csrf_token %}
+      {% if form.errors %}
+      <div class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> Invalid username or password. Please try again.
+      </div>
+      {% endif %}
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Enter your username" autofocus required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Enter your password" required>
+      </div>
+      {% if next %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+      <button type="submit" class="btn-auth">
+        <i class="fas fa-sign-in-alt"></i> Sign In
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="{% url 'register' %}">Register free</a>
+    </div>
+
+    <div style="margin-top:20px;padding:14px;background:var(--dark2);border-radius:var(--radius-sm);border:1px solid var(--border);">
+      <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Demo Credentials</p>
+      <p style="font-size:0.82rem;color:var(--text-muted);"><i class="fas fa-user-shield" style="color:var(--primary);"></i> Admin: <code style="color:var(--accent);">admin</code> / <code style="color:var(--accent);">admin123</code></p>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;"><i class="fas fa-user" style="color:var(--primary);"></i> User: <code style="color:var(--accent);">testuser</code> / <code style="color:var(--accent);">test1234</code></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

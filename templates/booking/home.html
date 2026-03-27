@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}BusBook — Book Bus Tickets Online{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg">
+    <div class="hero-blob blob1"></div>
+    <div class="hero-blob blob2"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-tag"><i class="fas fa-bolt"></i> &nbsp;India's #1 Bus Booking Platform</div>
+    <h1 class="hero-title">
+      Journey Beyond<br>
+      <span class="hero-highlight">Horizons</span>
+    </h1>
+    <p class="hero-sub">Book city buses &amp; interstate coaches instantly. 500+ routes. Real-time seat availability. Guaranteed confirmation.</p>
+
+    <div class="search-card">
+      <div class="search-tabs">
+        <button class="stab active">One Way</button>
+        <button class="stab">Round Trip</button>
+      </div>
+      <form class="search-form" method="GET" action="{% url 'search_buses' %}">
+        <div class="search-field">
+          <label><i class="fas fa-map-marker-alt"></i> From</label>
+          <select name="source" required>
+            <option value="">Select City</option>
+            {% for city in cities %}
+            <option value="{{ city.id }}">{{ city.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="search-field">
+          <label><i class="fas fa-map-pin"></i> To</label>
+          <select name="destination" required>
+            <option value="">Select City</option>
+            {% for city in cities %}
+            <option value="{{ city.id }}">{{ city.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="search-field">
+          <label><i class="fas fa-calendar-alt"></i> Travel Date</label>
+          <input type="date" name="date" required>
+        </div>
+        <button type="submit" class="btn-search">
+          <i class="fas fa-search"></i> Search Buses
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES STRIP -->
+<div class="features-strip">
+  <div class="features-inner">
+    <div class="feature-item">
+      <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+      <h4>Instant Booking</h4>
+      <p>Confirm your seat in under 30 seconds</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon"><i class="fas fa-sync-alt"></i></div>
+      <h4>Live Seat Updates</h4>
+      <p>Seat map refreshes every 5 seconds</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon"><i class="fas fa-ban"></i></div>
+      <h4>Free Cancellation</h4>
+      <p>Cancel anytime, seats freed instantly</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+      <h4>Safe &amp; Secure</h4>
+      <p>100% secure booking with confirmation</p>
+    </div>
+  </div>
+</div>
+
+<!-- POPULAR ROUTES -->
+{% if popular_routes %}
+<div class="section">
+  <div class="section-header">
+    <div class="section-label">Trending</div>
+    <h2 class="section-title">Popular Routes</h2>
+  </div>
+  <div class="routes-grid">
+    {% for route in popular_routes %}
+    <a href="{% url 'search_buses' %}?source={{ route.source.id }}&destination={{ route.destination.id }}&date=" class="route-card">
+      <div class="route-icon"><i class="fas fa-route"></i></div>
+      <div class="route-info">
+        <div class="route-cities">{{ route.source.name }} → {{ route.destination.name }}</div>
+        <div class="route-dist"><i class="fas fa-road"></i> {{ route.distance_km }} km</div>
+      </div>
+      <i class="fas fa-arrow-right text-muted"></i>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- STATS BAND -->
+<div style="background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:48px 24px;">
+  <div style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:24px;text-align:center;">
+    <div>
+      <div style="font-family:var(--font-head);font-size:2.5rem;font-weight:800;color:var(--primary);">500+</div>
+      <div style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;">Routes Available</div>
+    </div>
+    <div>
+      <div style="font-family:var(--font-head);font-size:2.5rem;font-weight:800;color:var(--primary);">50K+</div>
+      <div style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;">Happy Passengers</div>
+    </div>
+    <div>
+      <div style="font-family:var(--font-head);font-size:2.5rem;font-weight:800;color:var(--primary);">100+</div>
+      <div style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;">Bus Operators</div>
+    </div>
+    <div>
+      <div style="font-family:var(--font-head);font-size:2.5rem;font-weight:800;color:var(--primary);">5s</div>
+      <div style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;">Live Seat Refresh</div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% block title %}Select Seats — {{ schedule.bus.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-inner">
+    <h1><i class="fas fa-chair"></i> Select Your Seats
+      <span class="live-badge">
+        <span class="live-dot"></span> LIVE
+      </span>
+    </h1>
+    <p>{{ schedule.route.source.name }} → {{ schedule.route.destination.name }}
+       &nbsp;·&nbsp; {{ schedule.departure_time|date:"d M Y, H:i" }}
+       &nbsp;·&nbsp; {{ schedule.bus.name }}
+    </p>
+  </div>
+</div>
+
+<div class="seat-page">
+
+  <!-- LEFT: Seat Map -->
+  <div>
+    <div class="seat-map-card">
+      <h2>Bus Layout
+        <span class="live-badge"><span class="live-dot"></span> Updates every 5s</span>
+      </h2>
+      <p>Green = Available &nbsp;·&nbsp; Red = Booked &nbsp;·&nbsp; Orange = Your selection</p>
+
+      <div class="seat-legend">
+        <div class="legend-item"><div class="legend-box legend-available"></div> Available</div>
+        <div class="legend-item"><div class="legend-box legend-booked"></div> Booked</div>
+        <div class="legend-item"><div class="legend-box legend-selected"></div> Selected</div>
+        <div class="legend-item"><div class="legend-box legend-blocked"></div> Blocked</div>
+      </div>
+
+      <div class="bus-front">⬆ &nbsp; DRIVER &nbsp; ⬆</div>
+
+      <!-- Build seat grid: 4 seats per row (A B | C D), with aisle gap -->
+      <div class="seat-grid-wrapper">
+        <div class="seat-grid" style="grid-template-columns: 24px 44px 44px 16px 44px 44px;">
+          {% for seat in seats %}
+            {% with row=forloop.counter0|divisibleby:4 %}
+            {% endwith %}
+            <!-- Row label at start of each row -->
+            {% if forloop.counter0|divisibleby:4 %}
+              <div class="seat-row-label">{{ forloop.counter0|add:4|divisibleby:4|yesno:"" }}R{{ forloop.counter0|add:1|divisibleby:4 }}</div>
+            {% endif %}
+
+            <div class="seat-cell {{ seat.status }}"
+                 data-seat-id="{{ seat.id }}"
+                 data-seat-num="{{ seat.seat_number }}"
+                 data-seat-type="{{ seat.seat_type }}"
+                 data-status="{{ seat.status }}"
+                 title="Seat {{ seat.seat_number }} ({{ seat.get_seat_type_display }}) – {{ seat.status|capfirst }}"
+                 {% if seat.status == 'available' %}onclick="SeatMap.init && document.querySelector('.seat-cell[data-seat-id=\'{{ seat.id }}\']').click()"{% endif %}>
+              {{ seat.seat_number }}
+            </div>
+
+            <!-- Aisle gap after column B (every 2nd seat in row) -->
+            {% with col=forloop.counter0|add:0 %}{% endwith %}
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Availability status bar -->
+    <div style="margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:0.88rem;color:var(--text-muted);">
+        <i class="fas fa-chair" style="color:var(--primary);"></i>
+        <strong id="available-count">{{ schedule.available_seats }}</strong> seats available out of {{ schedule.bus.total_seats }}
+      </span>
+      <span class="poll-status" id="poll-status-text" style="margin-top:0;">Connecting…</span>
+    </div>
+  </div>
+
+  <!-- RIGHT: Summary Sidebar -->
+  <div>
+    <div class="seat-summary">
+      <h3><i class="fas fa-receipt" style="color:var(--primary);margin-right:8px;"></i> Booking Summary</h3>
+
+      <div class="summary-schedule">
+        <div class="summary-route">{{ schedule.route.source.name }} → {{ schedule.route.destination.name }}</div>
+        <div class="summary-detail"><i class="fas fa-bus" style="color:var(--primary);margin-right:4px;"></i> {{ schedule.bus.name }}</div>
+        <div class="summary-detail"><i class="fas fa-calendar" style="color:var(--primary);margin-right:4px;"></i> {{ schedule.departure_time|date:"d M Y" }}</div>
+        <div class="summary-detail"><i class="fas fa-clock" style="color:var(--primary);margin-right:4px;"></i> {{ schedule.departure_time|date:"H:i" }} → {{ schedule.arrival_time|date:"H:i" }} ({{ schedule.duration_display }})</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="margin-bottom:8px;font-size:0.82rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">
+        Selected Seats (<span id="selected-count">0</span>)
+      </div>
+      <div class="selected-seats-list" id="selected-seats-display">
+        <p class="no-seats-msg">No seats selected</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="fare-breakdown">
+        <div class="fare-row">
+          <span>Fare per seat</span>
+          <span>₹{{ schedule.fare|floatformat:0 }}</span>
+        </div>
+        <div class="fare-row">
+          <span>No. of seats</span>
+          <span id="selected-count-2">0</span>
+        </div>
+        <div class="divider" style="margin:8px 0;"></div>
+        <div class="fare-row total">
+          <span>Total</span>
+          <span id="total-fare">₹0</span>
+        </div>
+      </div>
+
+      <!-- Hidden input to carry selected seat IDs -->
+      <input type="hidden" id="seat-ids-input" value="">
+
+      <button class="btn-proceed" id="proceed-btn" disabled
+              onclick="proceedToConfirm('{% url 'confirm_booking' schedule.id %}')">
+        <i class="fas fa-arrow-right"></i> Proceed to Confirm
+      </button>
+
+      <div class="poll-status" id="poll-status-text" style="margin-top:12px;">
+        <i class="fas fa-circle" style="color:var(--success);font-size:8px;"></i> Seat availability updating every 5s
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Initialise seat map with live polling
+  document.addEventListener('DOMContentLoaded', function() {
+    SeatMap.init({{ schedule.id }}, {{ schedule.fare }});
+  });
+
+  // Override the seat cell click binding (since the seat grid is Django-rendered)
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.seat-cell').forEach(function(cell) {
+      if (cell.dataset.status === 'available') {
+        cell.addEventListener('click', function() {
+          // toggleSeat is defined inside SeatMap, expose via global
+          const id  = cell.dataset.seatId;
+          const status = cell.dataset.status;
+          if (status === 'booked' || status === 'blocked') return;
+          if (cell.classList.contains('selected')) {
+            cell.classList.remove('selected');
+            cell.classList.add('available');
+            cell.dataset.status = 'available';
+          } else {
+            cell.classList.remove('available');
+            cell.classList.add('selected');
+          }
+          updateSummaryFromDOM();
+        });
+      }
+    });
+  });
+
+  function updateSummaryFromDOM() {
+    const selected = document.querySelectorAll('.seat-cell.selected');
+    const ids = Array.from(selected).map(c => c.dataset.seatId);
+    const nums = Array.from(selected).map(c => c.dataset.seatNum);
+    const fare = {{ schedule.fare }};
+    const count = selected.length;
+
+    document.getElementById('selected-count').textContent = count;
+    const c2 = document.getElementById('selected-count-2');
+    if (c2) c2.textContent = count;
+    document.getElementById('total-fare').textContent = '₹' + (count * fare).toLocaleString('en-IN');
+    document.getElementById('proceed-btn').disabled = count === 0;
+    document.getElementById('seat-ids-input').value = ids.join(',');
+
+    const container = document.getElementById('selected-seats-display');
+    if (count === 0) {
+      container.innerHTML = '<p class="no-seats-msg">No seats selected</p>';
+    } else {
+      container.innerHTML = nums.map(n => `<span class="selected-tag"><i class="fas fa-chair"></i> ${n}</span>`).join('');
+    }
+  }
+
+  // ── POLLING: re-fetch seat statuses every 5 seconds ──────────────────────
+  const SCHEDULE_ID = {{ schedule.id }};
+  const POLL_URL    = `/api/seats/${SCHEDULE_ID}/status/`;
+  let   lastUpdate  = null;
+
+  async function pollSeatStatus() {
+    try {
+      const res  = await fetch(POLL_URL);
+      const data = await res.json();
+      applySeatUpdates(data.seats, data.available);
+      lastUpdate = new Date();
+      document.getElementById('poll-status-text').innerHTML =
+        `<i class="fas fa-circle" style="color:var(--success);font-size:8px;"></i> Updated ${lastUpdate.toLocaleTimeString()}`;
+    } catch (e) {
+      document.getElementById('poll-status-text').innerHTML =
+        `<i class="fas fa-circle" style="color:var(--danger);font-size:8px;"></i> Update failed – retrying…`;
+    }
+  }
+
+  function applySeatUpdates(serverSeats, available) {
+    serverSeats.forEach(function(s) {
+      const cell = document.querySelector(`.seat-cell[data-seat-id="${s.id}"]`);
+      if (!cell) return;
+      const oldStatus = cell.dataset.status;
+      const newStatus = s.status;
+      // Don't override user-selected seats
+      if (cell.classList.contains('selected')) return;
+      if (oldStatus === newStatus) return;
+
+      cell.dataset.status = newStatus;
+      cell.classList.remove('available', 'booked', 'blocked');
+      cell.classList.add(newStatus);
+
+      if (newStatus === 'booked' && oldStatus === 'available') {
+        cell.classList.add('just-booked');
+        setTimeout(() => cell.classList.remove('just-booked'), 700);
+        showToast(`Seat ${s.seat_number} was just booked by another user!`, 'error');
+      }
+      if (newStatus === 'available' && oldStatus === 'booked') {
+        // seat freed — re-attach click
+        cell.addEventListener('click', function() {
+          if (cell.classList.contains('selected')) {
+            cell.classList.remove('selected'); cell.classList.add('available');
+          } else {
+            cell.classList.remove('available'); cell.classList.add('selected');
+          }
+          updateSummaryFromDOM();
+        });
+        showToast(`Seat ${s.seat_number} is now available!`, 'success');
+      }
+    });
+    // Update available count
+    const el = document.getElementById('available-count');
+    if (el) el.textContent = available;
+  }
+
+  function showToast(msg, type) {
+    const t = document.createElement('div');
+    t.className = `alert alert-${type}`;
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;min-width:320px;box-shadow:0 8px 32px rgba(0,0,0,0.5);';
+    t.innerHTML = `<i class="fas fa-${type==='error'?'exclamation-circle':'check-circle'}"></i> ${msg}
+      <button class="alert-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
+    document.body.appendChild(t);
+    setTimeout(() => { if (t.parentElement) t.remove(); }, 4500);
+  }
+
+  // Start polling immediately, then every 5s
+  pollSeatStatus();
+  const pollTimer = setInterval(pollSeatStatus, 5000);
+  window.addEventListener('beforeunload', () => clearInterval(pollTimer));
+</script>
+{% endblock %}

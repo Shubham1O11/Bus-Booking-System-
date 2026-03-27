@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Schedules — BusBook Admin{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="{% url 'admin_dashboard' %}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+    <a href="{% url 'admin_bookings' %}" class="sidebar-link"><i class="fas fa-ticket-alt"></i> All Bookings</a>
+    <a href="{% url 'admin_schedules' %}" class="sidebar-link active"><i class="fas fa-calendar-alt"></i> Schedules</a>
+    <div class="sidebar-label">System</div>
+    <a href="/admin/" class="sidebar-link"><i class="fas fa-cogs"></i> Django Admin</a>
+    <a href="{% url 'home' %}" class="sidebar-link"><i class="fas fa-home"></i> View Site</a>
+  </aside>
+
+  <div class="admin-main">
+    <h1>Bus Schedules</h1>
+    <p class="subtitle">{{ schedules|length }} schedule{{ schedules|length|pluralize }} in database</p>
+
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Bus</th>
+            <th>Type</th>
+            <th>Route</th>
+            <th>Departure</th>
+            <th>Arrival</th>
+            <th>Duration</th>
+            <th>Fare</th>
+            <th>Avail. Seats</th>
+            <th>Bookings</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sched in schedules %}
+          <tr>
+            <td style="color:var(--text-dim);font-size:0.78rem;">{{ forloop.counter }}</td>
+            <td>
+              <div style="font-weight:600;font-size:0.9rem;">{{ sched.bus.name }}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">{{ sched.bus.bus_number }}</div>
+            </td>
+            <td><span class="chip badge-{{ sched.bus.bus_type }}" style="padding:3px 8px;border-radius:6px;font-size:0.72rem;">{{ sched.bus.get_bus_type_display }}</span></td>
+            <td style="font-size:0.85rem;">{{ sched.route.source.name }} → {{ sched.route.destination.name }}</td>
+            <td style="font-size:0.82rem;">{{ sched.departure_time|date:"d M Y" }}<br><strong>{{ sched.departure_time|date:"H:i" }}</strong></td>
+            <td style="font-size:0.82rem;">{{ sched.arrival_time|date:"d M Y" }}<br><strong>{{ sched.arrival_time|date:"H:i" }}</strong></td>
+            <td style="font-size:0.82rem;">{{ sched.duration_display }}</td>
+            <td style="font-weight:700;color:var(--primary);">₹{{ sched.fare|floatformat:0 }}</td>
+            <td>
+              <span class="{% if sched.available_seats <= 5 %}text-danger{% else %}text-success{% endif %}" style="font-weight:600;">
+                {{ sched.available_seats }} / {{ sched.bus.total_seats }}
+              </span>
+            </td>
+            <td style="font-size:0.85rem;">{{ sched.bookings.count }}</td>
+            <td><span class="chip chip-{{ sched.status }}">{{ sched.status|capfirst }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:40px;">No schedules found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

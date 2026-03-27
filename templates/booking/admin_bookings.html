@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}All Bookings — BusBook Admin{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="{% url 'admin_dashboard' %}" class="sidebar-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+    <a href="{% url 'admin_bookings' %}" class="sidebar-link active"><i class="fas fa-ticket-alt"></i> All Bookings</a>
+    <a href="{% url 'admin_schedules' %}" class="sidebar-link"><i class="fas fa-calendar-alt"></i> Schedules</a>
+    <div class="sidebar-label">System</div>
+    <a href="/admin/" class="sidebar-link"><i class="fas fa-cogs"></i> Django Admin</a>
+    <a href="{% url 'home' %}" class="sidebar-link"><i class="fas fa-home"></i> View Site</a>
+  </aside>
+
+  <div class="admin-main">
+    <h1>All Bookings</h1>
+    <p class="subtitle">{{ bookings|length }} booking{{ bookings|length|pluralize }} found</p>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <a href="{% url 'admin_bookings' %}" class="filter-btn {% if not status_filter %}active{% endif %}">All</a>
+      <a href="{% url 'admin_bookings' %}?status=confirmed" class="filter-btn {% if status_filter == 'confirmed' %}active{% endif %}">Confirmed</a>
+      <a href="{% url 'admin_bookings' %}?status=cancelled" class="filter-btn {% if status_filter == 'cancelled' %}active{% endif %}">Cancelled</a>
+    </div>
+
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>User</th>
+            <th>Passenger</th>
+            <th>Route</th>
+            <th>Bus</th>
+            <th>Departure</th>
+            <th>Seats</th>
+            <th>Fare</th>
+            <th>Booked At</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bk in bookings %}
+          <tr>
+            <td><a href="{% url 'booking_detail' bk.booking_id %}" style="color:var(--primary);font-family:monospace;font-weight:700;font-size:0.82rem;">{{ bk.booking_ref }}</a></td>
+            <td style="font-size:0.85rem;">{{ bk.user.username }}</td>
+            <td>
+              <div style="font-weight:600;font-size:0.9rem;">{{ bk.passenger_name }}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">{{ bk.passenger_phone }}</div>
+            </td>
+            <td style="font-size:0.85rem;">{{ bk.schedule.route.source.name }} → {{ bk.schedule.route.destination.name }}</td>
+            <td style="font-size:0.85rem;">{{ bk.schedule.bus.name }}</td>
+            <td style="font-size:0.82rem;">{{ bk.schedule.departure_time|date:"d M Y H:i" }}</td>
+            <td style="font-size:0.82rem;font-family:monospace;">{{ bk.seat_numbers_display }}</td>
+            <td style="font-weight:700;color:var(--primary);">₹{{ bk.total_fare|floatformat:0 }}</td>
+            <td style="font-size:0.78rem;color:var(--text-muted);">{{ bk.booked_at|date:"d M Y H:i" }}</td>
+            <td>
+              <span class="chip chip-{{ bk.status }}">{{ bk.status|capfirst }}</span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:40px;">No bookings found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}My Bookings — BusBook{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-inner">
+    <h1><i class="fas fa-ticket-alt"></i> My Bookings</h1>
+    <p>View and manage all your bus bookings</p>
+  </div>
+</div>
+
+<div class="bookings-page">
+
+  {% if bookings %}
+    <div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;">
+      <span style="font-size:0.9rem;color:var(--text-muted);align-self:center;">
+        {{ bookings|length }} booking{{ bookings|length|pluralize }} total
+      </span>
+    </div>
+
+    {% for booking in bookings %}
+    <div class="booking-item {% if booking.status == 'cancelled' %}cancelled{% endif %}">
+      <div>
+        <div class="bk-ref">{{ booking.booking_ref }}</div>
+        <div class="bk-route">
+          {{ booking.schedule.route.source.name }}
+          <i class="fas fa-arrow-right" style="font-size:0.7rem;color:var(--primary);margin:0 6px;"></i>
+          {{ booking.schedule.route.destination.name }}
+        </div>
+        <div class="bk-meta">
+          <i class="fas fa-bus" style="color:var(--primary);margin-right:4px;"></i>{{ booking.schedule.bus.name }}
+          &nbsp;·&nbsp;
+          <i class="fas fa-calendar" style="color:var(--primary);margin-right:4px;"></i>{{ booking.schedule.departure_time|date:"d M Y, H:i" }}
+          &nbsp;·&nbsp;
+          <i class="fas fa-chair" style="color:var(--primary);margin-right:4px;"></i>Seats: {{ booking.seat_numbers_display }}
+          &nbsp;·&nbsp;
+          <i class="fas fa-rupee-sign" style="color:var(--primary);margin-right:4px;"></i>₹{{ booking.total_fare|floatformat:0 }}
+        </div>
+      </div>
+      <div class="bk-actions">
+        <span class="bk-status {% if booking.status == 'confirmed' %}bk-confirmed{% else %}bk-cancelled{% endif %}">
+          <i class="fas fa-{% if booking.status == 'confirmed' %}check-circle{% else %}times-circle{% endif %}"></i>
+          {{ booking.status|capfirst }}
+        </span>
+        <div style="display:flex;gap:8px;">
+          <a href="{% url 'booking_detail' booking.booking_id %}" class="btn-sm btn-outline">
+            <i class="fas fa-eye"></i> View
+          </a>
+          {% if booking.status == 'confirmed' %}
+          <button class="btn-sm btn-danger" onclick="openCancelModal('{{ booking.booking_id }}')">
+            <i class="fas fa-times"></i> Cancel
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-ticket-alt"></i>
+    <h3>No bookings yet</h3>
+    <p>You haven't made any bookings. Search for buses and book your first trip!</p>
+    <a href="{% url 'home' %}" class="btn-book" style="margin-top:20px;display:inline-flex;">
+      <i class="fas fa-search"></i> Search Buses
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Cancel Modal -->
+<div class="modal-overlay" id="cancel-modal">
+  <div class="modal">
+    <h3><i class="fas fa-exclamation-triangle" style="color:var(--danger);margin-right:8px;"></i> Cancel Booking</h3>
+    <p>Are you sure? Your selected seats will be released and become available to others immediately.</p>
+    <textarea id="cancel-reason" placeholder="Reason for cancellation (optional)"></textarea>
+    {% csrf_token %}
+    <div class="modal-btns">
+      <button class="btn-sm btn-outline" onclick="closeCancelModal()">Keep It</button>
+      <button class="btn-sm btn-danger" onclick="submitCancelModal()">
+        <i class="fas fa-times-circle"></i> Cancel Booking
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
