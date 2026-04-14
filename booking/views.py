@@ -4,17 +4,16 @@ from django.contrib.auth import login
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.timezone import make_aware
 from django.db.models import Q, Count, Sum
 from django.views.decorators.http import require_POST, require_GET
 from django.contrib.auth.models import User
-from datetime import datetime
+from datetime import datetime, timedelta, time
 import json
 
 from .models import City, Bus, Route, Schedule, Seat, Booking
 from .forms import RegisterForm
 
-
-# ─── PUBLIC ──────────────────────────────────────────────────────────────
 
 def home(request):
     cities = City.objects.filter(is_active=True)
@@ -33,25 +32,70 @@ def search_buses(request):
     schedules = []
     source = destination = travel_date = None
     cities = City.objects.filter(is_active=True)
-
+    date_str = request.GET.get('date', '').strip()
     src_id = request.GET.get('source')
     dst_id = request.GET.get('destination')
-    date_str = request.GET.get('date')
 
-    if src_id and dst_id and date_str:
+    if src_id and dst_id:
         try:
             source = City.objects.get(id=src_id)
             destination = City.objects.get(id=dst_id)
-            travel_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+
+            # Default to today if no date given
+            if date_str:
+                try:
+                    travel_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+                except ValueError:
+                    travel_date = timezone.now().date()
+            else:
+                travel_date = timezone.now().date()
+
+            day_start = make_aware(datetime.combine(travel_date, time.min))
+            day_end   = make_aware(datetime.combine(travel_date + timedelta(days=1), time.min))
+
             schedules = Schedule.objects.filter(
                 route__source=source,
                 route__destination=destination,
-                departure_time__date=travel_date,
+                departure_time__gte=day_start,
+                departure_time__lt=day_end,
                 status__in=['scheduled', 'running'],
-                available_seats__gt=0
             ).select_related('bus', 'route__source', 'route__destination').order_by('departure_time')
-        except (City.DoesNotExist, ValueError):
-            messages.error(request, "Invalid search parameters.")
+
+            # If nothing on exact date, find nearest future date with buses
+            if not schedules.exists():
+                now_start = make_aware(datetime.combine(timezone.now().date(), time.min))
+                future = Schedule.objects.filter(
+                    route__source=source,
+                    route__destination=destination,
+                    status__in=['scheduled', 'running'],
+                    departure_time__gte=now_start,
+                ).select_related('bus', 'route__source', 'route__destination').order_by('departure_time')
+
+                if future.exists():
+                    nearest_date = future.first().departure_time.date()
+                    near_start = make_aware(datetime.combine(nearest_date, time.min))
+                    near_end   = make_aware(datetime.combine(nearest_date + timedelta(days=1), time.min))
+                    schedules = future.filter(departure_time__gte=near_start, departure_time__lt=near_end)
+                    messages.info(request,
+                        f"No buses on {travel_date.strftime('%d %b %Y')}. "
+                        f"Showing next available buses on {nearest_date.strftime('%d %b %Y')}.")
+                    travel_date = nearest_date
+                else:
+                    # Seed data may be stale — show any schedules for this route
+                    schedules = Schedule.objects.filter(
+                        route__source=source,
+                        route__destination=destination,
+                        status__in=['scheduled', 'running'],
+                    ).select_related('bus', 'route__source', 'route__destination').order_by('departure_time')
+                    if schedules.exists():
+                        travel_date = schedules.first().departure_time.date()
+                        messages.info(request, "Showing all available buses for this route.")
+                    else:
+                        messages.warning(request,
+                            "No buses found for this route. Run: python manage.py seed_data")
+
+        except City.DoesNotExist:
+            messages.error(request, "Invalid city selected.")
 
     return render(request, 'booking/search.html', {
         'schedules': schedules,
@@ -59,11 +103,10 @@ def search_buses(request):
         'destination': destination,
         'travel_date': travel_date,
         'cities': cities,
-        'date_str': date_str or '',
+        'date_str': date_str,
+        'search_count': schedules.count() if hasattr(schedules, 'count') else len(schedules),
     })
 
-
-# ─── SEAT SELECTION ──────────────────────────────────────────────────────────
 
 @login_required
 def select_seats(request, schedule_id):
@@ -75,11 +118,8 @@ def select_seats(request, schedule_id):
     })
 
 
-# ─── REAL-TIME SEAT STATUS API (polled every 5s) ──────────────────────────────
-
 @require_GET
 def api_seat_status(request, schedule_id):
-    """Returns live seat statuses. Frontend polls this every 5 seconds."""
     schedule = get_object_or_404(Schedule, id=schedule_id)
     seats = Seat.objects.filter(schedule=schedule).values('id', 'seat_number', 'seat_type', 'status')
     return JsonResponse({
@@ -90,8 +130,6 @@ def api_seat_status(request, schedule_id):
     })
 
 
-# ─── BOOKING ─────────────────────────────────────────────────────────────────
-
 @login_required
 def confirm_booking(request, schedule_id):
     schedule = get_object_or_404(Schedule, id=schedule_id, status__in=['scheduled', 'running'])
@@ -99,7 +137,7 @@ def confirm_booking(request, schedule_id):
     if request.method == 'POST':
         seat_ids_raw = request.POST.get('seat_ids', '')
         seat_ids = [s for s in seat_ids_raw.split(',') if s.strip()]
-        passenger_name = request.POST.get('passenger_name', '').strip()
+        passenger_name  = request.POST.get('passenger_name', '').strip()
         passenger_email = request.POST.get('passenger_email', '').strip()
         passenger_phone = request.POST.get('passenger_phone', '').strip()
 
@@ -112,7 +150,7 @@ def confirm_booking(request, schedule_id):
 
         seats = Seat.objects.filter(id__in=seat_ids, schedule=schedule, status='available')
         if seats.count() != len(seat_ids):
-            messages.error(request, "One or more selected seats were just booked by someone else. Please re-select.")
+            messages.error(request, "One or more seats were just booked by someone else. Please re-select.")
             return redirect('select_seats', schedule_id=schedule_id)
 
         total_fare = schedule.fare * seats.count()
@@ -130,10 +168,9 @@ def confirm_booking(request, schedule_id):
         schedule.available_seats = max(0, schedule.available_seats - seats.count())
         schedule.save()
 
-        messages.success(request, f"🎉 Booking confirmed! Ref: {booking.booking_ref()}")
+        messages.success(request, f"Booking confirmed! Ref: {booking.booking_ref()}")
         return redirect('booking_detail', booking_id=booking.booking_id)
 
-    # GET – show confirmation preview
     seat_ids_raw = request.GET.get('seats', '')
     seat_ids = [s for s in seat_ids_raw.split(',') if s.strip()]
     seats = Seat.objects.filter(id__in=seat_ids, schedule=schedule, status='available')
@@ -173,7 +210,6 @@ def cancel_booking(request, booking_id):
         booking.cancelled_at = timezone.now()
         booking.cancellation_reason = reason
         booking.save()
-        # Free up seats
         booking.seats.update(status='available')
         booking.schedule.available_seats += booking.seats.count()
         booking.schedule.save()
@@ -182,8 +218,6 @@ def cancel_booking(request, booking_id):
         messages.error(request, "This booking is already cancelled.")
     return redirect('my_bookings')
 
-
-# ─── AUTH ─────────────────────────────────────────────────────────────────────
 
 def register(request):
     if request.user.is_authenticated:
@@ -199,8 +233,6 @@ def register(request):
         form = RegisterForm()
     return render(request, 'booking/register.html', {'form': form})
 
-
-# ─── ADMIN DASHBOARD ─────────────────────────────────────────────────────────
 
 def is_admin(user):
     return user.is_staff or user.is_superuser

@@ -2,9 +2,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
 
 :root {
-  --primary: #FF5722;
-  --primary-dark: #E64A19;
-  --primary-light: #FF8A65;
+  --primary: #ded2cf;
+  --primary-dark: #b9b5b4;
+  --primary-light: #ccc1be;
   --accent: #FFC107;
   --dark: #0D0D0D;
   --dark2: #1A1A2E;
